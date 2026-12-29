@@ -46,9 +46,7 @@
       border-radius: 14px; padding: 10px; display: flex; flex-wrap: wrap; gap: 8px;
       align-items: center;
     }
-    .tile-bank {
-      display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px;
-    }
+    .tile-bank { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
     .tile {
       background: #1e293b; color: var(--text); border: 1px solid #334155;
       border-bottom: 3px solid #0f172a; border-radius: 11px;
@@ -101,7 +99,7 @@
   </div>
 
   <script>
-    const lessons = [
+    var lessons = [
       {
         level: "Trin 1 · Hilsener",
         prompt: "Oversæt til DTS: 'Hej! Hvad hedder du?'",
@@ -158,56 +156,55 @@
       }
     ];
 
-    let queue = [...lessons];
-    let idx = 0;
-    let selected = [];
-    let xp = 0;
-    let hearts = 5;
-    let checked = false;
+    var queue = lessons.slice();
+    var idx = 0;
+    var selected = [];
+    var xp = 0;
+    var hearts = 5;
+    var checked = false;
 
     function shuffle(arr) {
-      return [...arr].sort(() => Math.random() - 0.5);
+      return arr.slice().sort(function() { return Math.random() - 0.5; });
     }
 
     function render() {
       if (idx >= queue.length) {
         document.getElementById("progBar").style.width = "100%";
-        document.getElementById("gameCard").innerHTML = `
-          <div class="badge">LEKTION GENNEMFØRT 🎉</div>
-          <h2>Du klarede alle ${lessons.length} DTS-sætninger!</h2>
-          <div class="hint-box">
-            <strong>Sådan øver du videre nu:</strong><br>
-            1. Åbn <strong>TegnApp</strong> på din telefon og slå de enkelte tegn op i slowmotion.<br>
-            2. Øv sætningerne foran spejlet med den rigtige <strong>øjenbryns-mimik</strong>.<br>
-            3. Tag runden igen i morgen, så sætningerne sidder fast på rygraden!
-          </div>
-          <button class="main-btn" onclick="restartAll()">↻ Spil igen og optjen mere XP</button>
-        `;
+        document.getElementById("gameCard").innerHTML =
+          '<div class="badge">LEKTION GENNEMFØRT 🎉</div>' +
+          '<h2>Du klarede alle ' + lessons.length + ' DTS-sætninger!</h2>' +
+          '<div class="hint-box">' +
+          '<strong>Sådan øver du videre nu:</strong><br>' +
+          '1. Åbn <strong>TegnApp</strong> på din telefon og slå de enkelte tegn op i slowmotion.<br>' +
+          '2. Øv sætningerne foran spejlet med den rigtige <strong>øjenbryns-mimik</strong>.<br>' +
+          '3. Tag runden igen i morgen, så sætningerne sidder fast på rygraden!' +
+          '</div>' +
+          '<button class="main-btn" onclick="restartAll()">↻ Spil igen og optjen mere XP</button>';
         return;
       }
 
-      const q = queue[idx];
+      var q = queue[idx];
       checked = false;
       selected = [];
       document.getElementById("lvlTxt").innerText = q.level;
-      document.getElementById("progBar").style.width = `${Math.round((idx / queue.length) * 100)}%`;
+      document.getElementById("progBar").style.width = Math.round((idx / queue.length) * 100) + "%";
       document.getElementById("promptTxt").innerText = q.prompt;
-      document.getElementById("tipTxt").innerHTML = `${q.tip}<br><a class="lookup-link" href="https://tegnsprog.dk" target="_blank">🔎 ${q.tegnApp} (eller åbn Tegnsprog.dk)</a>`;
+      document.getElementById("tipTxt").innerHTML = q.tip + '<br><a class="lookup-link" href="https://tegnsprog.dk" target="_blank">🔎 ' + q.tegnApp + ' (eller åbn Tegnsprog.dk)</a>';
       document.getElementById("fbBox").className = "feedback";
       document.getElementById("fbBox").innerText = "";
-const btn =
-document.getElementById("actionBtn");
+var btn =
+  document.getElementById("actionBtn");
 btn.innerText = "Tjek svar";
 btn.disabled = true;
-const allTiles = shuffle([...q.answer, ...q.distractors]);
-const bank = document.getElementById("bankBox");
+var allTiles = shuffle(q.answer.concat(q.distractors));
+var bank = document.getElementById("bankBox");
 bank.innerHTML = "";
-allTiles.forEach((word, i) => {
-const b = document.createElement("button");
-b.className = "tile" + (word.startsWith("[") ? " mimik" : "");
+allTiles.forEach(function(word, i) {
+var b = document.createElement("button");
+b.className = "tile" + (word.charAt(0) === "[" ? " mimik" : "");
 b.innerText = word;
-b.dataset.bankId = i;
-b.onclick = () => pickTile(word, i, b);
+b.setAttribute("data-bank-id", i);
+b.onclick = function() { pickTile(word, i, b); };
 bank.appendChild(b);
 });
 renderAnswer();
@@ -215,20 +212,20 @@ renderAnswer();
 function pickTile(word, bankId, btnEl) {
 if (checked) return;
 btnEl.classList.add("used");
-selected.push({ word, bankId });
+selected.push({ word: word, bankId: bankId });
 renderAnswer();
 }
 function renderAnswer() {
-const box = document.getElementById("answerBox");
+var box = document.getElementById("answerBox");
 box.innerHTML = "";
-selected.forEach((item, pos) => {
-const b = document.createElement("button");
-b.className = "tile" + (item.word.startsWith("[") ? " mimik" : "");
+selected.forEach(function(item, pos) {
+var b = document.createElement("button");
+b.className = "tile" + (item.word.charAt(0) === "[" ? " mimik" : "");
 b.innerText = item.word;
-b.onclick = () => {
+b.onclick = function() {
 if (checked) return;
 selected.splice(pos, 1);
-const orig = document.querySelector([data-bank-id="${item.bankId}"]);
+var orig = document.querySelector('[data-bank-id="' + item.bankId + '"]');
 if (orig) orig.classList.remove("used");
 renderAnswer();
 };
@@ -237,23 +234,23 @@ box.appendChild(b);
 document.getElementById("actionBtn").disabled = selected.length === 0;
 }
 function handleAction() {
-const q = queue[idx];
-const fb = document.getElementById("fbBox");
-const btn = document.getElementById("actionBtn");
+var q = queue[idx];
+var fb = document.getElementById("fbBox");
+var btn = document.getElementById("actionBtn");
 if (!checked) {
 checked = true;
-const userAns = selected.map(s => s.word);
-const correct = JSON.stringify(userAns) === JSON.stringify(q.answer);
+var userAns = selected.map(function(s) { return s.word; });
+var correct = JSON.stringify(userAns) === JSON.stringify(q.answer);
 if (correct) {
 xp += 15;
-document.getElementById("xpTxt").innerText = ⚡ ${xp} XP;
+document.getElementById("xpTxt").innerText = "⚡ " + xp + " XP";
 fb.className = "feedback ok";
 fb.innerText = "✓ " + q.explain;
 } else {
 hearts = Math.max(0, hearts - 1);
-document.getElementById("heartsTxt").innerText = ❤️ ${hearts};
+document.getElementById("heartsTxt").innerText = "❤️ " + hearts;
 fb.className = "feedback err";
-fb.innerText = ✗ Næsten! Rigtig DTS-rækkefølge: ${q.answer.join("  ")} — Vi gentager den til sidst i runden, så du husker den!;
+fb.innerText = "✗ Næsten! Rigtig DTS-rækkefølge: " + q.answer.join("  ") + " — Vi gentager den til sidst i runden, så du husker den!";
 queue.push(q);
 }
 btn.innerText = "Fortsæt →";
@@ -263,9 +260,12 @@ render();
 }
 }
 function restartAll() {
-queue = [...lessons];
+queue = lessons.slice();
 idx = 0;
 render();
 }
 render();
-</script></body></html>
+</script>
+</body>
+</html>
+  
