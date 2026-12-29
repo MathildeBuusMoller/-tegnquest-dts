@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TegnQuest DTS — Lær Dansk Tegnsprog i Sætninger</title>
+  <style>
+    :root {
+      --bg: #0b0f17; --card: #131a29; --border: #253047;
+      --text: #f8fafc; --muted: #94a3b8;
+      --green: #22c55e; --green-dark: #15803d;
+      --blue: #38bdf8; --red: #ef4444; --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      padding: 16px; display: flex; justify-content: center;
+    }
+    .app { max-width: 640px; width: 100%; display: flex; flex-direction: column; gap: 14px; }
+    .topbar {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--card); border: 1px solid var(--border);
+      padding: 12px 16px; border-radius: 16px;
+    }
+    .prog-wrap { flex: 1; height: 12px; background: #1e293b; border-radius: 99px; overflow: hidden; }
+    .prog-fill { height: 100%; width: 0%; background: var(--green); transition: width 0.3s ease; }
+    .stat { font-weight: 800; font-size: 0.9rem; white-space: nowrap; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .badge {
+      align-self: flex-start; font-size: 0.74rem; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.5px;
+      color: var(--blue); background: rgba(56, 189, 248, 0.12);
+      padding: 4px 10px; border-radius: 99px;
+    }
+    h2 { margin: 0; font-size: 1.25rem; line-height: 1.35; }
+    .hint-box {
+      background: #0e1420; border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; font-size: 0.85rem; color: #cbd5e1; line-height: 1.45;
+    }
+    .hint-box strong { color: var(--amber); }
+    .answer-slot {
+      min-height: 62px; background: #0b0f17; border: 2px dashed #334155;
+      border-radius: 14px; padding: 10px; display: flex; flex-wrap: wrap; gap: 8px;
+      align-items: center;
+    }
+    .tile-bank {
+      display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px;
+    }
+    .tile {
+      background: #1e293b; color: var(--text); border: 1px solid #334155;
+      border-bottom: 3px solid #0f172a; border-radius: 11px;
+      padding: 10px 14px; font-weight: 800; font-size: 0.9rem;
+      cursor: pointer; transition: 0.12s; user-select: none;
+    }
+    .tile:active { transform: translateY(2px); border-bottom-width: 1px; }
+    .tile.mimik { border-color: var(--amber); color: #fde68a; background: rgba(245, 158, 11, 0.12); }
+    .tile.used { opacity: 0.25; pointer-events: none; }
+    .feedback {
+      border-radius: 14px; padding: 14px; font-size: 0.9rem; line-height: 1.45; display: none;
+    }
+    .feedback.ok { display: block; background: rgba(34, 197, 94, 0.15); border: 1px solid var(--green); color: #bbf7d0; }
+    .feedback.err { display: block; background: rgba(239, 68, 68, 0.15); border: 1px solid var(--red); color: #fecaca; }
+    .main-btn {
+      width: 100%; padding: 15px; border-radius: 14px; border: none;
+      background: var(--green); border-bottom: 4px solid var(--green-dark);
+      color: #052e16; font-weight: 900; font-size: 1rem; cursor: pointer;
+    }
+    .main-btn:disabled { background: #1e293b; border-bottom-color: #0f172a; color: #64748b; cursor: not-allowed; }
+    .lookup-link {
+      display: inline-block; margin-top: 6px; color: var(--blue);
+      font-weight: 700; text-decoration: none; font-size: 0.84rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="stat" id="lvlTxt">Trin 1</div>
+      <div class="prog-wrap"><div class="prog-fill" id="progBar"></div></div>
+      <div class="stat" style="color:var(--amber);" id="xpTxt">⚡ 0 XP</div>
+      <div class="stat" style="color:var(--red);" id="heartsTxt">❤️ 5</div>
+    </div>
+
+    <div class="card" id="gameCard">
+      <div class="badge" id="qType">SÆTNINGSBYGGER · BEGINNER</div>
+      <h2 id="promptTxt">Indlæser...</h2>
+      <div class="hint-box" id="tipTxt"></div>
+
+      <div style="font-size:0.78rem; color:var(--muted); font-weight:700;">DIN DTS-SÆTNING (tryk for at fjerne):</div>
+      <div class="answer-slot" id="answerBox"></div>
+
+      <div style="font-size:0.78rem; color:var(--muted); font-weight:700;">VÆLG TEGN & MIMIK:</div>
+      <div class="tile-bank" id="bankBox"></div>
+
+      <div class="feedback" id="fbBox"></div>
+      <button class="main-btn" id="actionBtn" onclick="handleAction()">Tjek svar</button>
+    </div>
+  </div>
+
+  <script>
+    const lessons = [
+      {
+        level: "Trin 1 · Hilsener",
+        prompt: "Oversæt til DTS: 'Hej! Hvad hedder du?'",
+        tip: "<strong>DTS-regel:</strong> Spørgeord (HVAD, HVOR, HVEM) står næsten altid <strong>til sidst</strong> i sætningen på dansk tegnsprog, og du sænker øjenbrynene.",
+        tegnApp: "Slå op i TegnApp: HEJ, DU, HEDDE, HVAD",
+        answer: ["HEJ", "DU", "HEDDE", "HVAD", "[øjenbryn ned]"],
+        distractors: ["JEG", "[øjenbryn op]", "ER"],
+        explain: "Spot on! På DTS siger man 'HEJ, DU HEDDE HVAD?' med sænkede øjenbryn ved hv-spørgsmål."
+      },
+      {
+        level: "Trin 1 · Præsentation",
+        prompt: "Oversæt til DTS: 'Jeg hedder Mathilde (bogstaveres) og jeg lærer tegnsprog.'",
+        tip: "<strong>DTS-regel:</strong> Egennavne bogstaveres med håndalfabetet (som du allerede kan!), og 'og' udelades ofte med en kort pause/nik.",
+        tegnApp: "Slå op i TegnApp: JEG, HEDDE, LÆRE, TEGNSPROG",
+        answer: ["JEG", "HEDDE", "M-A-T-H-I-L-D-E", "JEG", "LÆRE", "TEGNSPROG"],
+        distractors: ["DU", "OG", "IKKE"],
+        explain: "Sådan! Du bruger dit håndalfabet til dit navn og kobler direkte på med 'JEG LÆRE TEGNSPROG'."
+      },
+      {
+        level: "Trin 2 · Ja/Nej-spørgsmål",
+        prompt: "Oversæt til DTS: 'Forstår du mig?' (Ja/nej-spørgsmål)",
+        tip: "<strong>Vigtig mimik-regel:</strong> Ved ja/nej-spørgsmål (uden hv-ord) løfter du <strong>øjenbrynene op</strong> og læner hovedet let frem!",
+        tegnApp: "Slå op i TegnApp: DU, FORSTÅ, JEG",
+        answer: ["DU", "FORSTÅ", "JEG", "[øjenbryn op]"],
+        distractors: ["[øjenbryn ned]", "HVAD", "NEJ"],
+        explain: "Rigtigt! Løftede øjenbryn [øjenbryn op] er det, der gør 'DU FORSTÅ JEG' til et spørgsmål i stedet for en påstand."
+      },
+      {
+        level: "Trin 2 · Hjælp i samtale",
+        prompt: "Oversæt til DTS: 'Undskyld, jeg forstår ikke — kan du gentage langsomt?'",
+        tip: "<strong>Samtaleflow:</strong> På DTS ligger nægtelsen (IKKE) efter udsagnsordet, ofte med en let hovedrysten.",
+        tegnApp: "Slå op i TegnApp: UNDSKYLD, FORSTÅ, IKKE, GENTAGE, LANGSOM",
+        answer: ["UNDSKYLD", "JEG", "FORSTÅ", "IKKE", "DU", "GENTAGE", "LANGSOM", "[øjenbryn op]"],
+        distractors: ["HURTIG", "JA", "[øjenbryn ned]"],
+        explain: "Mega vigtig sætning i rigtige samtaler! Døve tegnsprogsbrugere sætter næsten altid tempoet ned, når du viser denne sætning."
+      },
+      {
+        level: "Trin 3 · Hverdag & Følelser",
+        prompt: "Oversæt til DTS: 'Hvordan har du det i dag?'",
+        tip: "<strong>Tids-regel i DTS:</strong> Tid (I DAG, I GÅR, I MORGEN) placeres næsten altid <strong>allerstørst/først</strong> i sætningen!",
+        tegnApp: "Slå op i TegnApp: I DAG, DU, HAVE-DET, HVORDAN",
+        answer: ["I DAG", "DU", "HAVE-DET", "HVORDAN", "[øjenbryn ned]"],
+        distractors: ["I MORGEN", "JEG", "[øjenbryn op]"],
+        explain: "Stærkt! Tidsangivelsen ('I DAG') kommer først, og hv-ordet ('HVORDAN') kommer til sidst med sænkede øjenbryn."
+      },
+      {
+        level: "Trin 3 · Svar i samtale",
+        prompt: "Oversæt til DTS: 'Jeg har det godt, tak — hvad med dig?'",
+        tip: "<strong>Samtaleflow:</strong> Efter du svarer, sender du spørgsmålet tilbage med 'DU?' og løftede øjenbryn.",
+        tegnApp: "Slå op i TegnApp: JEG, HAVE-DET, GODT, TAK, DU",
+        answer: ["JEG", "HAVE-DET", "GODT", "TAK", "DU", "[øjenbryn op]"],
+        distractors: ["TRÆT", "HVAD", "[øjenbryn ned]"],
+        explain: "Du har gennemført hele begynder-runden! Nu kan du starte og holde gang i en rigtig lille samtale på DTS."
+      }
+    ];
+
+    let queue = [...lessons];
+    let idx = 0;
+    let selected = [];
+    let xp = 0;
+    let hearts = 5;
+    let checked = false;
+
+    function shuffle(arr) {
+      return [...arr].sort(() => Math.random() - 0.5);
+    }
+
+    function render() {
+      if (idx >= queue.length) {
+        document.getElementById("progBar").style.width = "100%";
+        document.getElementById("gameCard").innerHTML = `
+          <div class="badge">LEKTION GENNEMFØRT 🎉</div>
+          <h2>Du klarede alle ${lessons.length} DTS-sætninger!</h2>
+          <div class="hint-box">
+            <strong>Sådan øver du videre nu:</strong><br>
+            1. Åbn <strong>TegnApp</strong> på din telefon og slå de enkelte tegn op i slowmotion.<br>
+            2. Øv sætningerne foran spejlet med den rigtige <strong>øjenbryns-mimik</strong>.<br>
+            3. Tag runden igen i morgen, så sætningerne sidder fast på rygraden!
+          </div>
+          <button class="main-btn" onclick="restartAll()">↻ Spil igen og optjen mere XP</button>
+        `;
+        return;
+      }
+
+      const q = queue[idx];
+      checked = false;
+      selected = [];
+      document.getElementById("lvlTxt").innerText = q.level;
+      document.getElementById("progBar").style.width = `${Math.round((idx / queue.length) * 100)}%`;
+      document.getElementById("promptTxt").innerText = q.prompt;
+      document.getElementById("tipTxt").innerHTML = `${q.tip}<br><a class="lookup-link" href="https://tegnsprog.dk" target="_blank">🔎 ${q.tegnApp} (eller åbn Tegnsprog.dk)</a>`;
+      document.getElementById("fbBox").className = "feedback";
+      document.getElementById("fbBox").innerText = "";
+const btn =
+document.getElementById("actionBtn");
+btn.innerText = "Tjek svar";
+btn.disabled = true;
+const allTiles = shuffle([...q.answer, ...q.distractors]);
+const bank = document.getElementById("bankBox");
+bank.innerHTML = "";
+allTiles.forEach((word, i) => {
+const b = document.createElement("button");
+b.className = "tile" + (word.startsWith("[") ? " mimik" : "");
+b.innerText = word;
+b.dataset.bankId = i;
+b.onclick = () => pickTile(word, i, b);
+bank.appendChild(b);
+});
+renderAnswer();
+}
+function pickTile(word, bankId, btnEl) {
+if (checked) return;
+btnEl.classList.add("used");
+selected.push({ word, bankId });
+renderAnswer();
+}
+function renderAnswer() {
+const box = document.getElementById("answerBox");
+box.innerHTML = "";
+selected.forEach((item, pos) => {
+const b = document.createElement("button");
+b.className = "tile" + (item.word.startsWith("[") ? " mimik" : "");
+b.innerText = item.word;
+b.onclick = () => {
+if (checked) return;
+selected.splice(pos, 1);
+const orig = document.querySelector([data-bank-id="${item.bankId}"]);
+if (orig) orig.classList.remove("used");
+renderAnswer();
+};
+box.appendChild(b);
+});
+document.getElementById("actionBtn").disabled = selected.length === 0;
+}
+function handleAction() {
+const q = queue[idx];
+const fb = document.getElementById("fbBox");
+const btn = document.getElementById("actionBtn");
+if (!checked) {
+checked = true;
+const userAns = selected.map(s => s.word);
+const correct = JSON.stringify(userAns) === JSON.stringify(q.answer);
+if (correct) {
+xp += 15;
+document.getElementById("xpTxt").innerText = ⚡ ${xp} XP;
+fb.className = "feedback ok";
+fb.innerText = "✓ " + q.explain;
+} else {
+hearts = Math.max(0, hearts - 1);
+document.getElementById("heartsTxt").innerText = ❤️ ${hearts};
+fb.className = "feedback err";
+fb.innerText = ✗ Næsten! Rigtig DTS-rækkefølge: ${q.answer.join("  ")} — Vi gentager den til sidst i runden, så du husker den!;
+queue.push(q);
+}
+btn.innerText = "Fortsæt →";
+} else {
+idx++;
+render();
+}
+}
+function restartAll() {
+queue = [...lessons];
+idx = 0;
+render();
+}
+render();
+</script></body></html>
